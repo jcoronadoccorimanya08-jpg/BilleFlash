@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sync } from './lib/syncSetup';
+import { autoExcel } from './lib/excelSync';
 import { ConfettiHost } from './components/Confetti';
 import { BottomNav, ToastHost, type Tab } from './components/ui';
 import { UpdateBanner, useServiceWorker } from './components/UpdateBanner';
@@ -86,6 +87,18 @@ export function App() {
   useEffect(() => {
     if (phase === 'unlocked') void sync.syncNow();
   }, [phase]);
+
+  // «Pasar a mi Excel» (si lo conectaste): lo que anotas llega solo a tu Sheet, en orden. Sin internet, después.
+  useEffect(() => {
+    if (phase !== 'unlocked' || !state?.settings.excel) return;
+    const t = window.setTimeout(() => void autoExcel(), 4000);
+    return () => window.clearTimeout(t);
+  }, [phase, state]);
+  useEffect(() => {
+    const on = () => void autoExcel();
+    window.addEventListener('online', on);
+    return () => window.removeEventListener('online', on);
+  }, []);
 
   useEffect(() => {
     window.scrollTo({ top: 0 });

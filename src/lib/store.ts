@@ -22,7 +22,7 @@ import {
 import { addMonths, appDay, clockOf, graceDay, type ISODate } from './dates';
 import { afterPay, accountOf, allocateSaving, round2, shotOf } from './engine';
 import { newId, sanitizeState } from './sanitize';
-import type { Accent, Account, AppState, Bill, Category, Currency, Debt, Expense, Goal, Settings, TextSize } from './types';
+import type { Accent, Account, AppState, Bill, Category, Currency, Debt, Expense, Goal, Settings, TextSize, ExcelLink } from './types';
 import { deleteVault, readVault, requestPersistence, writeVault, type LockRecord, type VaultRecord } from './vault';
 
 export type Phase = 'loading' | 'setup' | 'locked' | 'unlocked';
@@ -844,6 +844,19 @@ export const actions = {
   },
   setAutoLock(minutes: number) {
     updateSettings((s) => ({ ...s, autoLockMinutes: minutes }));
+  },
+  /** «Pasar a mi Excel»: conecta (o desconecta) tu script de Google Sheets. */
+  setExcel(link: ExcelLink | null) {
+    updateSettings((s) => {
+      const next = { ...s };
+      if (link) next.excel = link;
+      else delete next.excel;
+      return next;
+    });
+  },
+  /** Lo último que llegó bien a tu Excel. */
+  markExcel(patch: Partial<Pick<ExcelLink, 'sentSig' | 'sentAt' | 'lastCorte'>>) {
+    updateSettings((s) => (s.excel ? { ...s, excel: { ...s.excel, ...patch } } : s));
   },
   markBackup() {
     updateSettings((s) => ({ ...s, lastBackupAt: new Date().toISOString() }));

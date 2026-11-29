@@ -3638,3 +3638,20 @@ dialog.bf-sheet {
 .fix-acc {
   width: 100%;
 }
+
+/* 1.11: Pasar a mi Excel */
+.excel-steps summary {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--accent);
+}
+.excel-steps ol {
+  margin: 6px 0 12px;
+  padding-left: 20px;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}

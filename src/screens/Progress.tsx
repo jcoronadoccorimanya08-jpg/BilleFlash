@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { SyncCard } from '../components/SyncCard';
+import { ExcelCard } from '../components/ExcelCard';
 import { syncCardProps } from '../lib/syncSetup';
 import { AccountSelect, AmountField } from '../components/bf';
 import { Icon } from '../components/Icon';
@@ -443,6 +444,9 @@ function Settings({ state, today, hasBio }: { state: AppState; today: ISODate; h
           </select>
         </div>
       </section>
+
+      <SectionTitle>📤 Pasar a mi Excel</SectionTitle>
+      <ExcelCard link={state.settings.excel} />
 
       <SectionTitle>☁️ Celular ↔ tablet</SectionTitle>
       <SyncCard code={state.settings.syncCode} {...syncCardProps} />

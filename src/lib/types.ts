@@ -201,7 +201,21 @@ export interface Settings {
   lastBackupAt?: string;
   /** La última cuenta donde entró un cobro de deuda (viene elegida la próxima vez). */
   lastCollectAccount?: string;
+  /** «Pasar a mi Excel» (1.11): tu script de Google Sheets. Solo dentro de tus datos cifrados. */
+  excel?: ExcelLink;
   createdAt: string;
+}
+
+/** Tu script de Google Sheets («Pasar a mi Excel», 1.11). */
+export interface ExcelLink {
+  /** https://script.google.com/macros/s/…/exec */
+  url: string;
+  /** Clave al azar de esta conexión (el script solo acepta esta). */
+  token: string;
+  /** Firma de lo último que se mandó bien (para no mandar lo mismo dos veces). */
+  sentSig?: string;
+  sentAt?: string;
+  lastCorte?: string;
 }
 
 export interface AppState {

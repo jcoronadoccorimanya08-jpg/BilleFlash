@@ -5,7 +5,7 @@
 import { DEFAULT_ACCOUNTS, DEFAULT_RATE } from './config';
 import { isValidISODate } from './dates';
 import { isAccent, isTextSize, isTheme } from './look';
-import type { Adjust, RemovedBill, Account, AccountKind, AppState, Bill, CapitalShot, Category, Currency, DayLog, Debt, DebtPayment, Expense, Goal, Income, Settings, TeamMember, Transfer } from './types';
+import type { Adjust, RemovedBill, Account, AccountKind, AppState, Bill, CapitalShot, Category, Currency, DayLog, Debt, DebtPayment, ExcelLink, Expense, Goal, Income, Settings, TeamMember, Transfer } from './types';
 
 const CATS: Category[] = ['comida', 'pasaje', 'antojos', 'universidad', 'salud', 'casa', 'otros'];
 
@@ -214,6 +214,7 @@ function sanitizeSettings(v: unknown): Settings | null {
     autoLockMinutes: [0, 1, 5, 15].includes(v.autoLockMinutes as number) ? (v.autoLockMinutes as number) : 1,
     ...(typeof v.lastBackupAt === 'string' ? { lastBackupAt: v.lastBackupAt } : {}),
     ...(str(v.lastCollectAccount, 40) ? { lastCollectAccount: str(v.lastCollectAccount, 40) } : {}),
+    ...excelLink(v.excel),
     createdAt: typeof v.createdAt === 'string' ? v.createdAt : new Date().toISOString(),
   };
 }
@@ -296,4 +297,15 @@ function sanitizeAdjusts(v: unknown, ids: Set<string>): Adjust[] {
     out.push({ id: str(a.id, 40) || newId(), date: a.date, time: time(a.time), accountId: str(a.accountId, 40), delta });
   }
   return out;
+}
+
+/** «Pasar a mi Excel»: solo un enlace de Apps Script y su clave. */
+function excelLink(v: unknown): { excel?: ExcelLink } {
+  if (typeof v !== 'object' || v === null) return {};
+  const o = v as Record<string, unknown>;
+  if (typeof o.url !== 'string' || !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}\/exec$/.test(o.url)) return {};
+  if (typeof o.token !== 'string' || !/^[a-f0-9]{16,80}$/.test(o.token)) return {};
+  const out: ExcelLink = { url: o.url, token: o.token };
+  for (const k of ['sentSig', 'sentAt', 'lastCorte'] as const) if (typeof o[k] === 'string' && (o[k] as string).length <= 60) out[k] = o[k] as string;
+  return { excel: out };
 }

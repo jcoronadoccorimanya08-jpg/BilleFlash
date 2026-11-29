@@ -328,3 +328,34 @@ test('cobrar una deuda por QR al banco (o en efectivo), y corregir la cuenta des
   await expect(page.locator('.bf-acc').filter({ hasText: 'Banco Uno' })).toContainText('Bs 100');
   await expect(page.locator('.bf-acc').filter({ hasText: 'Monedas' })).toContainText('Bs 120');
 });
+
+test('1.11: conecta tu Google Sheets, manda tus datos en orden y pasa el corte (sin borrar nada)', async ({ page }) => {
+  const URL = 'https://script.google.com/macros/s/AKfycbxPRUEBA1234567890abcdef/exec';
+  const bodies: Record<string, unknown>[] = [];
+  await page.route('https://script.google.com/**', async (route) => {
+    const body = JSON.parse(route.request().postData() ?? '{}') as Record<string, unknown>;
+    bodies.push(body);
+    const res = body.kind === 'ping' ? { ok: true, file: 'Mis finanzas' } : body.kind === 'corte' ? { ok: true, sheet: 'Corte 23-11-26 21.00' } : { ok: true, res: {} };
+    await route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(res) });
+  });
+  await setupFromFile(page);
+  await nav(page, 'Avance');
+  await expect(page.getByText('📤 Pasar a mi Excel')).toBeVisible();
+  await page.getByPlaceholder('https://script.google.com/macros/s/…/exec').fill('https://otro.com/exec');
+  await expect(page.getByText(/tiene que ser el de la aplicación web/)).toBeVisible();
+  await page.getByPlaceholder('https://script.google.com/macros/s/…/exec').fill(URL);
+  await page.getByRole('button', { name: 'Conectar' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Conectado a «Mis finanzas»' })).toBeVisible();
+  await expect(page.getByText('✅ Conectado a tu Google Sheets.')).toBeVisible();
+  await expect.poll(() => bodies.some((b) => b.kind === 'datos')).toBe(true);
+  const datos = bodies.find((b) => b.kind === 'datos')!;
+  expect(Array.isArray(datos.gastos) && Array.isArray(datos.ingresos) && Array.isArray(datos.pagos)).toBe(true);
+  expect(String(datos.token)).toMatch(/^[a-f0-9]{36}$/);
+
+  await nav(page, 'Cuentas');
+  await page.getByRole('button', { name: /Pasar mi corte a mi Excel/ }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Corte 23-11-26 21.00' })).toBeVisible();
+  const corte = bodies.find((b) => b.kind === 'corte')!.corte as Record<string, unknown>;
+  expect(corte).toMatchObject({ fecha: '2026-11-23', hora: '21:00', tc: 3.5 });
+  expect((corte.meDeben as unknown[]).length).toBe(1);
+});

@@ -7,6 +7,8 @@ import { ScreenHeader, SectionTitle, Sheet } from '../components/ui';
 import { CURRENCY_SIGN, KIND_LABEL } from '../lib/config';
 import type { ISODate } from '../lib/dates';
 import { accountOf, capital, dollars, money, parseAmount } from '../lib/engine';
+import { excelError } from '../lib/excel';
+import { sendCorte } from '../lib/excelSync';
 import { toast } from '../lib/feedback';
 import { actions, convert } from '../lib/store';
 import type { Account, AccountKind, AppState, Currency } from '../lib/types';
@@ -67,6 +69,7 @@ export function AccountsScreen({ state, today }: { state: AppState; today: ISODa
           </button>
         </div>
         <p className="fine">Lo que tienes + lo que te deben − lo que debes, todo en Bs con tu tipo de cambio.</p>
+        {s.excel && <CorteButton />}
       </section>
 
       <GoalsSection state={state} today={today} />
@@ -275,5 +278,26 @@ function MoveForm({ state, today, onDone }: { state: AppState; today: ISODate; o
         Mover
       </button>
     </form>
+  );
+}
+
+/** «📤 Pasar mi corte a mi Excel» (si conectaste tu Google Sheets en Ajustes). */
+function CorteButton() {
+  const [busy, setBusy] = useState(false);
+  return (
+    <button
+      type="button"
+      className="btn block"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        const r = await sendCorte();
+        setBusy(false);
+        if (!r.ok) return toast(excelError(r.error), 'error');
+        toast(`Listo: hoja «${String((r as { sheet?: string }).sheet ?? 'Corte')}» en tu Excel.`, 'success');
+      }}
+    >
+      📤 {busy ? 'Pasando…' : 'Pasar mi corte a mi Excel'}
+    </button>
   );
 }
