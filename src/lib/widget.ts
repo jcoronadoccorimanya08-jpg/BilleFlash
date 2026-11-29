@@ -5,7 +5,7 @@
  */
 import { useSyncExternalStore } from 'react';
 import { addDays, appDay, diffDays, type ISODate } from './dates';
-import { alerts, antojosLeft, dayStatus, mainGoal, mountain, quincenaStatus, spentOn, streak } from './engine';
+import { alerts, antojosLeft, dayStatus, mainGoal, money, mountain, quincenaStatus, spentOn, streak } from './engine';
 import type { Accent, AppState } from './types';
 
 export interface WidgetFrame {
@@ -158,14 +158,18 @@ export function initWidgetBridge(): void {
       const text = typeof m.data === 'string' ? m.data : '';
       if (text.startsWith('rachas:ok')) {
         setStatus('saved');
+      } else if (text.startsWith('rachas:avisos')) {
+        // Rachas guardó tus próximos pagos (para avisarte la noche antes).
       } else if (text.startsWith('rachas:')) {
         // «hola»: la app ya escucha. Lo que se mandó antes pudo perderse, así que se manda otra vez.
         if (status !== 'saved') setStatus('ready');
         if (last) sendRaw(last);
+        if (lastPays) sendRaw(lastPays);
       }
     };
     setStatus('connecting');
     if (last) sendRaw(last);
+    if (lastPays) sendRaw(lastPays);
   });
 }
 
@@ -195,4 +199,29 @@ function sendRaw(msg: string) {
 export function sendWidget(payload: WidgetPayload): void {
   last = JSON.stringify(payload);
   sendRaw(last);
+}
+
+// ---------- Pagos de mañana (Rachas 3.13) ----------
+
+let lastPays: string | null = null;
+
+/**
+ * Tus pagos fijos de los próximos 31 días (nombre corto y, sin modo discreto, el monto) para que Rachas te avise
+ * la noche antes. En la pantalla de bloqueo Rachas solo dice «Mañana tienes un pago».
+ */
+export function paysMessage(state: AppState, now: Date): string {
+  const today = appDay(now);
+  const until = addDays(today, 31);
+  const list = state.bills
+    .filter((b) => b.nextDue && b.nextDue >= today && b.nextDue <= until)
+    .sort((a, b) => a.nextDue!.localeCompare(b.nextDue!))
+    .slice(0, 20)
+    .map((b) => ({ d: b.nextDue, n: b.name.trim().slice(0, 24), a: state.settings.discreet ? null : money(b.amount, b.currency) }));
+  return JSON.stringify({ v: 1, app: 'billeflash', kind: 'pagos', list });
+}
+
+export function sendPays(msg: string): void {
+  if (msg === lastPays) return;
+  lastPays = msg;
+  sendRaw(msg);
 }

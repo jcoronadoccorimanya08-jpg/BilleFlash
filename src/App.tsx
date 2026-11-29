@@ -10,7 +10,7 @@ import { toast } from './lib/feedback';
 import { useMediaQuery, useToday } from './lib/hooks';
 import { applyLook, readLook, type Look } from './lib/look';
 import { actions, currentBackup, getState, lock, onSaveError, useStore } from './lib/store';
-import { buildWidgetPayload, sendWidget } from './lib/widget';
+import { buildWidgetPayload, paysMessage, sendPays, sendWidget } from './lib/widget';
 import { AccountsScreen } from './screens/Accounts';
 import { BillsScreen } from './screens/Bills';
 import { DebtsScreen } from './screens/Debts';
@@ -57,6 +57,8 @@ export function App() {
   // Widget de Android: si BilleFlash se abrió desde la app «Rachas», le manda el resumen.
   useEffect(() => {
     if (state) sendWidget(buildWidgetPayload(state, now));
+    // Y tus próximos pagos, para que Rachas te avise la noche antes.
+    if (state) sendPays(paysMessage(state, now));
   }, [state, now]);
 
   // Bloqueo automático y cortina de privacidad al salir de la app.
