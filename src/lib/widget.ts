@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react';
 import { addDays, appDay, diffDays, type ISODate } from './dates';
 import { alerts, antojosLeft, dayStatus, mainGoal, money, mountain, quincenaStatus, spentOn, streak } from './engine';
 import type { Accent, AppState } from './types';
+import { sendToRojo } from './rojo';
 
 export interface WidgetFrame {
   today: ISODate;
@@ -199,6 +200,7 @@ function sendRaw(msg: string) {
 export function sendWidget(payload: WidgetPayload): void {
   last = JSON.stringify(payload);
   sendRaw(last);
+  sendToRojo(last);
 }
 
 // ---------- Pagos de mañana (Rachas 3.13) ----------
@@ -224,4 +226,5 @@ export function sendPays(msg: string): void {
   if (msg === lastPays) return;
   lastPays = msg;
   sendRaw(msg);
+  sendToRojo(msg, 'pagos');
 }
